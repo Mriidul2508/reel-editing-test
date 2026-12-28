@@ -1,16 +1,18 @@
-// The lettering: three mixed-font looks, staggered lines and stickers, modelled on the creator's own examples.
+// The lettering: three mixed-font looks, staggered lines and photo cutouts, modelled on the creator's own examples.
 const SCRIPT = {face: 'Nothing You Could Do', weight: 0.035, size: 1}, SERIF = {face: 'Instrument Serif', weight: 0.022, size: 1.12};
 const BRUSH = {face: 'Caveat Brush', weight: 0, size: 1.08, slant: -0.14}, DECO = {face: 'Righteous', weight: 0, size: 0.8};
 const WINE = '#8a0f2c', BUTTER = '#f8efb0', SLATE = '#50617f', MAUVE = '#9c5468', BLUSH = '#f7ccd6', ICE = '#d5e2f5';
 
+const OLIVE = '#5f6b3c', CLAY = '#a8502f';
+
+export const LOOKS = {floral: [SCRIPT, BRUSH, SCRIPT], cosy: [SCRIPT, SERIF, DECO], classic: [SERIF, SCRIPT, DECO], signature: [SERIF, BRUSH, SCRIPT]};
 // light: colours for pale backgrounds, dark: colours for dark ones, both in the order top, main, small.
-export const LOOKS = {
-  floral: {fonts: [SCRIPT, BRUSH, SCRIPT], light: [WINE, BUTTER, WINE], dark: [BLUSH, BUTTER, BLUSH], stickers: ['cherry_blossom', 'blossom']},
-  cosy: {fonts: [SCRIPT, SERIF, DECO], light: [BUTTER, SLATE, BUTTER], dark: [BUTTER, ICE, BUTTER], stickers: ['hot_beverage', 'rabbit']},
-  classic: {fonts: [SERIF, SCRIPT, DECO], light: [MAUVE, WINE, WINE], dark: [BLUSH, '#fff8f0', BLUSH], stickers: ['ribbon', 'sparkles']},
-};
-export const STICKERS = ['cherry_blossom', 'blossom', 'hibiscus', 'tulip', 'sunflower', 'bouquet', 'ribbon', 'sparkles', 'white_heart', 'butterfly', 'spiral_shell', 'sun_with_face',
-  'hot_beverage', 'rabbit', 'teddy_bear', 'snowman_without_snow', 'snowflake', 'scarf', 'maple_leaf', 'diya_lamp', 'clapper_board', 'shopping_bags', 'handbag', 'dress'];
+export const PALETTES = [
+  {light: [WINE, BUTTER, WINE], dark: [BLUSH, BUTTER, BLUSH]},
+  {light: [BUTTER, SLATE, BUTTER], dark: [BUTTER, ICE, BUTTER]},
+  {light: [MAUVE, WINE, WINE], dark: [BLUSH, '#fff8f0', BLUSH]},
+  {light: [CLAY, OLIVE, CLAY], dark: ['#f3c9a8', '#eef0cf', '#f3c9a8']},
+];
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
 const setFont = (ctx, font, size) => { if ('wordSpacing' in ctx) ctx.wordSpacing = font === SCRIPT ? `${-size * 0.16}px` : '0px'; ctx.font = `${size * font.size}px "${font.face}", system-ui, sans-serif`; };
@@ -39,12 +41,13 @@ function best(ctx, font, text, start, width, main) {
 }
 
 /** Lays the lettering out once. Returns {height, dark(bool), layers: [{canvas, delay}]}; every layer is W wide. */
-export async function lettering(W, lookName, text, stickers, dark) {
-  const look = LOOKS[lookName], colors = dark ? look.dark : look.light;
+export async function lettering(W, lookName, palette, text, stickers, dark) {
+  const look = {fonts: LOOKS[lookName]}, colors = [...PALETTES[palette][dark ? 'dark' : 'light']];
+  if (!dark && look.fonts[1] === SCRIPT && colors[1] === BUTTER) [colors[0], colors[1]] = [colors[1], colors[0]];  // thin yellow writing vanishes on pale cloth
   await Promise.all(look.fonts.map(f => document.fonts.load(`80px "${f.face}"`)));
   const ctx = canvas(1, 1).getContext('2d'), lines = [text.top, text.main, text.small].map(t => (t || '').trim().replace(/\s+/g, ' '));
   const starts = [104, 132, 74], widths = [0.5, 0.74, 0.56], rows = lines.map((t, i) => t ? best(ctx, look.fonts[i], t, starts[i], W * widths[i], i === 1) : null);
-  const main = rows[1]?.width ?? W * 0.6, left = (W - main) / 2, right = left + main, pad = 90;
+  const main = rows[1]?.width ?? W * 0.6, left = (W - main) / 2, right = left + main, pad = 135;
   // The first line starts a little left of the main line; the last one tucks under its right end.
   const place = [w => Math.max(W * 0.07, left - W * 0.05), w => left, w => Math.min(W * 0.93, right + W * 0.02) - w];
   const boxes = []; let y = pad, under = pad;
@@ -65,16 +68,17 @@ export async function lettering(W, lookName, text, stickers, dark) {
     });
     layers.push({canvas: layer, delay: layers.length * 0.18});
   }
-  // Sticker places: tucked under the left end, above the right end, then under the middle.
-  const S = 190, spots = [[Math.max(10, left - 95), under + 4, -10], [Math.min(W - S - 10, right - 120), Math.max(0, pad - 88), 10], [left + main * 0.4, y + 14, 6]];
+  // Cutout places: tucked under the left end, above the right end, then under the middle.
+  const S = 215, spots = [[Math.max(10, left - 95), under + 4, -10], [Math.min(W - S - 10, right - 90), Math.max(0, pad - 125), 10], [left + main * 0.4, y + 14, 6]];
+  const behind = [];                                           // cutouts never cover the words
   stickers.slice(0, 3).forEach((img, n) => {
     const layer = canvas(W, height), c = layer.getContext('2d'), [sx, sy, turn] = spots[n], k = S / Math.max(img.width, img.height), w = img.width * k, h = img.height * k;
     c.translate(sx + S / 2, sy + S / 2); c.rotate(turn * Math.PI / 180);
     c.shadowColor = 'rgba(40,25,20,.3)'; c.shadowBlur = 16; c.shadowOffsetY = 6; c.imageSmoothingQuality = 'high';
     c.drawImage(img, -w / 2, -h / 2, w, h);
-    layers.push({canvas: layer, delay: 0.3 + n * 0.15});
+    behind.push({canvas: layer, delay: 0.3 + n * 0.15});
   });
-  return {height, layers};
+  return {height, layers: [...behind, ...layers]};
 }
 
 /** Draws the lettering at time t; each part eases up into place, and all fade out together before end. */

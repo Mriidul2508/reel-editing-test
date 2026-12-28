@@ -6,8 +6,8 @@ import {SAMPLE_FPS, mark, pickSegments} from './pick.js';
 export const W = 1080, H = 1920, FPS = 30, BITRATE = 12e6;
 const SW = 180, SH = 320, TEXT_SECONDS = 4;
 export const STYLES = {
-  mirror: {segment: 1.6, zoom: 0, y: 0.1},
-  bed: {segment: 2, zoom: 0.06, y: 0.14},
+  mirror: {segment: 1.6, zoom: 0, y: 0.08},
+  bed: {segment: 2, zoom: 0.06, y: 0.12},
 };
 
 export async function supported() {
@@ -53,9 +53,9 @@ export async function firstPicture(file) {
 }
 
 /** Lettering in the colours that suit the picture behind it. */
-export async function artFor(picture, {style, look, text, stickers}) {
+export async function artFor(picture, {style, look, palette, text, stickers}) {
   const top = H * STYLES[style].y;
-  return {top, art: await lettering(W, look, text, stickers, isDark(picture, top, 480))};
+  return {top, art: await lettering(W, look, palette, text, stickers, isDark(picture, top, 480))};
 }
 
 /** Returns {blob, seconds, parts, hdr, watchMs, makeMs}. progress(fraction, message); signal stops the work. */

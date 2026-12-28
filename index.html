@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; media-src blob:; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; media-src blob:; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
-<title>iPhone editing test</title>
+<title>Reel maker test</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="test.js"></script>
 </head>
 <body>
 <main>
-  <h1>iPhone editing test</h1>
-  <p>Choose about 3 clips. Your phone makes the video, and the clips never leave it.</p>
+  <h1>Reel maker test</h1>
+  <p>Choose your clips and tap Make the video. Clips and cutouts stay on this phone.</p>
   <p id="problem" class="note bad" role="alert" hidden></p>
   <form id="form">
     <label for="clips">Clips</label>
@@ -22,19 +22,21 @@
       <label class="pick"><input type="radio" name="style" value="mirror" checked> Mirror outfit</label>
       <label class="pick"><input type="radio" name="style" value="bed"> Clothes on the bed</label>
     </fieldset>
-    <fieldset><legend>Text look</legend>
-      <label class="pick"><input type="radio" name="look" value="floral" checked> Floral</label>
-      <label class="pick"><input type="radio" name="look" value="cosy"> Cosy</label>
-      <label class="pick"><input type="radio" name="look" value="classic"> Classic</label>
-    </fieldset>
-    <canvas id="preview" width="1080" height="900" role="img" aria-label="Preview of the text and stickers"></canvas>
-    <label for="top">First line</label><input id="top" maxlength="24" value="Myntra">
-    <label for="main">Main line</label><input id="main" maxlength="60" value="Full sleeve Shirts">
-    <label for="small">Last line</label><input id="small" maxlength="40" value="to shop">
-    <fieldset><legend>Stickers, up to 3</legend><div id="stickers"></div></fieldset>
-    <label for="own">Add your own sticker (optional)</label>
-    <input id="own" type="file" accept="image/*">
+    <label for="product">Product link or name (optional)</label>
+    <input id="product" maxlength="1000" placeholder="Paste the Myntra link" autocomplete="off">
+    <canvas id="preview" width="1080" height="800" role="img" aria-label="Preview of the text and cutouts"></canvas>
+    <button id="shuffle" type="button">Shuffle the look</button>
     <button id="go" class="main">Make the video</button>
+    <h2>My cutouts</h2>
+    <p>Add pictures once. The background is removed, and every video picks from them by itself.</p>
+    <div id="cutouts"></div>
+    <label class="button" for="add">Add pictures</label><input id="add" type="file" accept="image/*" multiple>
+    <p id="cutting" role="status"></p>
+    <details><summary>Change the words</summary>
+      <label for="top">First line</label><input id="top" maxlength="24">
+      <label for="main">Main line</label><input id="main" maxlength="60">
+      <label for="small">Last line</label><input id="small" maxlength="40">
+    </details>
   </form>
   <section id="busy" hidden>
     <progress id="bar" max="1" value="0" aria-label="Editing progress"></progress>
@@ -45,6 +47,7 @@
   <section id="done" hidden>
     <h2>Your video</h2>
     <video id="video" controls playsinline></video>
+    <button id="another" type="button">Make it again with a new look</button>
     <button id="share" class="main" type="button">Share or save</button>
     <a id="save" class="button" download="reel-test.mp4">Download</a>
     <h2>Test result</h2>
