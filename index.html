@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; media-src blob:; img-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>iPhone editing test</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="test.js"></script>
+</head>
+<body>
+<main>
+  <h1>iPhone editing test</h1>
+  <p>Choose about 3 clips. Your phone makes the video, and the clips never leave it.</p>
+  <p id="problem" class="note bad" role="alert" hidden></p>
+  <form id="form">
+    <label for="clips">Clips</label>
+    <input id="clips" type="file" accept="video/*" multiple required>
+    <fieldset><legend>What kind of video?</legend>
+      <label class="pick"><input type="radio" name="style" value="mirror" checked> Mirror outfit</label>
+      <label class="pick"><input type="radio" name="style" value="bed"> Clothes on the bed</label>
+    </fieldset>
+    <label for="top">Script line</label><input id="top" maxlength="40" value="Myntra find">
+    <label for="main">Main line</label><input id="main" maxlength="80" value="Festive Kurta Set">
+    <label for="small">Hook (optional)</label><input id="small" maxlength="80">
+    <button id="go" class="main">Make the video</button>
+  </form>
+  <section id="busy" hidden>
+    <progress id="bar" max="1" value="0" aria-label="Editing progress"></progress>
+    <p id="status" role="status"></p>
+    <p>Keep this page open and the screen on.</p>
+    <button id="stop" type="button">Stop</button>
+  </section>
+  <section id="done" hidden>
+    <h2>Your video</h2>
+    <video id="video" controls playsinline></video>
+    <button id="share" class="main" type="button">Share or save</button>
+    <a id="save" class="button" download="reel-test.mp4">Download</a>
+    <h2>Test result</h2>
+    <p>Check that the colours look right, the movement is smooth and the text is easy to read. Then send this back:</p>
+    <pre id="report"></pre>
+    <button id="copy" type="button">Copy result</button>
+  </section>
+</main>
+</body>
+</html>
