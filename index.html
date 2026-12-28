@@ -24,6 +24,12 @@
     </fieldset>
     <label for="product">Product link or name (optional)</label>
     <input id="product" maxlength="1000" placeholder="Paste the Myntra link" autocomplete="off">
+    <fieldset><legend>Words on the video</legend>
+      <p>Filled in for you. Type to change any line. Clear a line and tap Shuffle to get a new one.</p>
+      <label for="top">First line</label><input id="top" maxlength="24" autocomplete="off">
+      <label for="main">Main line</label><input id="main" maxlength="60" autocomplete="off">
+      <label for="small">Last line</label><input id="small" maxlength="40" autocomplete="off">
+    </fieldset>
     <canvas id="preview" width="1080" height="800" role="img" aria-label="Preview of the text and cutouts"></canvas>
     <button id="shuffle" type="button">Shuffle the look</button>
     <button id="go" class="main">Make the video</button>
@@ -32,11 +38,6 @@
     <div id="cutouts"></div>
     <label class="button" for="add">Add pictures</label><input id="add" type="file" accept="image/*" multiple>
     <p id="cutting" role="status"></p>
-    <details><summary>Change the words</summary>
-      <label for="top">First line</label><input id="top" maxlength="24">
-      <label for="main">Main line</label><input id="main" maxlength="60">
-      <label for="small">Last line</label><input id="small" maxlength="40">
-    </details>
   </form>
   <section id="busy" hidden>
     <progress id="bar" max="1" value="0" aria-label="Editing progress"></progress>
