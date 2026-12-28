@@ -1,6 +1,6 @@
 import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js';
 import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js';
-import {LOOKS, PALETTES, drawLettering} from './looks.js';
+import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js';
 import {pickOne, writeWords} from './words.js';
 
 const $ = id => document.getElementById(id);
@@ -9,6 +9,7 @@ const problem = text => { $('problem').textContent = text; $('problem').hidden =
 const awake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch {} };
 
 // ---- the look: picked by the app, different every time ----
+const LINES = ['top', 'main', 'small'], colours = {top: '', main: '', small: ''};   // empty means the app picks
 let cutouts = [], look = {}, back = null, turn = 0;
 const field = name => new FormData($('form')).get(name);
 const load = src => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('That picture did not open.')); i.src = src; });
@@ -20,7 +21,7 @@ function choose() {
   look = {name: other(Object.keys(LOOKS), look.name), palette: other(PALETTES.map((_, i) => i), look.palette), ids: [...mixed(fresh), ...mixed(used)].slice(0, 2).map(c => c.id)};
 }
 function fillWords() { const words = writeWords($('product').value, field('style')); for (const id of ['top', 'main', 'small']) if (!$(id).dataset.mine) $(id).value = words[id]; }
-const options = () => ({style: field('style'), look: look.name, palette: look.palette, length: 15, text: {top: $('top').value, main: $('main').value, small: $('small').value},
+const options = () => ({style: field('style'), look: look.name, palette: look.palette, length: 15, text: {top: $('top').value, main: $('main').value, small: $('small').value}, colours: LINES.map(id => colours[id]),
   stickers: look.ids.map(id => cutouts.find(c => c.id === id)?.img).filter(Boolean)});
 
 function plain() {
@@ -30,6 +31,7 @@ function plain() {
 async function preview() {
   const mine = ++turn, picture = back ?? plain(), {top, art} = await artFor(picture, options());
   if (mine !== turn) return;
+  LINES.forEach((id, i) => { document.querySelector(`[data-line=${id}] span`).style.background = art.colors[i]; });
   const ctx = $('preview').getContext('2d'), from = Math.max(0, top - 60);
   ctx.drawImage(picture, 0, -from); drawLettering(ctx, art, top - from, 9, 99);
 }
@@ -62,6 +64,19 @@ $('add').addEventListener('change', async () => {
   await readCutouts(); choose(); look.ids = [...new Set([...added.slice(-2), ...look.ids])].slice(0, 2); show();
   if (failed.length) problem(failed.join(' '));
 });
+for (const id of LINES) {
+  const box = $(`${id}-colours`), dot = document.querySelector(`[data-line=${id}]`);
+  const set = c => { colours[id] = c; box.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c)); show(); };
+  const add = (name, c) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.setAttribute('aria-pressed', !c);
+    if (c) { const s = document.createElement('span'); s.style.background = c; b.append(s); b.setAttribute('aria-label', name); } else b.textContent = name;
+    b.addEventListener('click', () => set(c)); box.append(b);
+  };
+  add('Auto', ''); COLOURS.forEach(([name, c]) => add(name, c));
+  const any = document.createElement('label'), input = document.createElement('input'); input.type = 'color'; input.value = '#8a0f2c'; input.setAttribute('aria-label', 'Any colour');
+  any.append('Other', input); input.addEventListener('input', () => set(input.value)); box.append(any);
+  dot.addEventListener('click', () => { box.hidden = !box.hidden; dot.setAttribute('aria-expanded', !box.hidden); });
+}
 $('shuffle').addEventListener('click', shuffle);
 ['top', 'main', 'small'].forEach(id => $(id).addEventListener('input', () => { $(id).dataset.mine = $(id).value ? '1' : ''; show(); }));
 $('product').addEventListener('input', () => { fillWords(); show(); });

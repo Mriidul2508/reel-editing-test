@@ -25,10 +25,13 @@
     <label for="product">Product link or name (optional)</label>
     <input id="product" maxlength="1000" placeholder="Paste the Myntra link" autocomplete="off">
     <fieldset><legend>Words on the video</legend>
-      <p>Filled in for you. Type to change any line. Clear a line and tap Shuffle to get a new one.</p>
-      <label for="top">First line</label><input id="top" maxlength="24" autocomplete="off">
-      <label for="main">Main line</label><input id="main" maxlength="60" autocomplete="off">
-      <label for="small">Last line</label><input id="small" maxlength="40" autocomplete="off">
+      <p>Filled in for you. Type to change any line, or tap the circle to change its colour. Clear a line and tap Shuffle to get a new one.</p>
+      <label for="top">First line</label><div class="line"><input id="top" maxlength="24" autocomplete="off"><button type="button" class="dot" data-line="top" aria-expanded="false" aria-controls="top-colours" aria-label="First line colour"><span></span></button></div>
+      <div id="top-colours" class="colours" role="group" aria-label="First line colour" hidden></div>
+      <label for="main">Main line</label><div class="line"><input id="main" maxlength="60" autocomplete="off"><button type="button" class="dot" data-line="main" aria-expanded="false" aria-controls="main-colours" aria-label="Main line colour"><span></span></button></div>
+      <div id="main-colours" class="colours" role="group" aria-label="Main line colour" hidden></div>
+      <label for="small">Last line</label><div class="line"><input id="small" maxlength="40" autocomplete="off"><button type="button" class="dot" data-line="small" aria-expanded="false" aria-controls="small-colours" aria-label="Last line colour"><span></span></button></div>
+      <div id="small-colours" class="colours" role="group" aria-label="Last line colour" hidden></div>
     </fieldset>
     <canvas id="preview" width="1080" height="800" role="img" aria-label="Preview of the text and cutouts"></canvas>
     <button id="shuffle" type="button">Shuffle the look</button>

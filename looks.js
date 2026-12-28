@@ -5,6 +5,7 @@ const WINE = '#8a0f2c', BUTTER = '#f8efb0', SLATE = '#50617f', MAUVE = '#9c5468'
 
 const OLIVE = '#5f6b3c', CLAY = '#a8502f';
 
+export const COLOURS = [['Wine', WINE], ['Butter', BUTTER], ['Slate blue', SLATE], ['Mauve', MAUVE], ['Olive', OLIVE], ['Clay', CLAY], ['Blush', BLUSH], ['Hot pink', '#d6336c'], ['White', '#ffffff'], ['Black', '#1c1618']];
 export const LOOKS = {floral: [SCRIPT, BRUSH, SCRIPT], cosy: [SCRIPT, SERIF, DECO], classic: [SERIF, SCRIPT, DECO], signature: [SERIF, BRUSH, SCRIPT]};
 // light: colours for pale backgrounds, dark: colours for dark ones, both in the order top, main, small.
 export const PALETTES = [
@@ -41,9 +42,10 @@ function best(ctx, font, text, start, width, main) {
 }
 
 /** Lays the lettering out once. Returns {height, dark(bool), layers: [{canvas, delay}]}; every layer is W wide. */
-export async function lettering(W, lookName, palette, text, stickers, dark) {
+export async function lettering(W, lookName, palette, text, stickers, dark, own = []) {
   const look = {fonts: LOOKS[lookName]}, colors = [...PALETTES[palette][dark ? 'dark' : 'light']];
   if (!dark && look.fonts[1] === SCRIPT && colors[1] === BUTTER) [colors[0], colors[1]] = [colors[1], colors[0]];  // thin yellow writing vanishes on pale cloth
+  own.forEach((c, i) => { if (c) colors[i] = c; });            // the creator's choice always wins
   await Promise.all(look.fonts.map(f => document.fonts.load(`80px "${f.face}"`)));
   const ctx = canvas(1, 1).getContext('2d'), lines = [text.top, text.main, text.small].map(t => (t || '').trim().replace(/\s+/g, ' '));
   const starts = [104, 132, 74], widths = [0.5, 0.74, 0.56], rows = lines.map((t, i) => t ? best(ctx, look.fonts[i], t, starts[i], W * widths[i], i === 1) : null);
@@ -78,7 +80,7 @@ export async function lettering(W, lookName, palette, text, stickers, dark) {
     c.drawImage(img, -w / 2, -h / 2, w, h);
     behind.push({canvas: layer, delay: 0.3 + n * 0.15});
   });
-  return {height, layers: [...behind, ...layers]};
+  return {height, colors, layers: [...behind, ...layers]};
 }
 
 /** Draws the lettering at time t; each part eases up into place, and all fade out together before end. */

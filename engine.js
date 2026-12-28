@@ -53,9 +53,9 @@ export async function firstPicture(file) {
 }
 
 /** Lettering in the colours that suit the picture behind it. */
-export async function artFor(picture, {style, look, palette, text, stickers}) {
+export async function artFor(picture, {style, look, palette, text, stickers, colours}) {
   const top = H * STYLES[style].y;
-  return {top, art: await lettering(W, look, palette, text, stickers, isDark(picture, top, 480))};
+  return {top, art: await lettering(W, look, palette, text, stickers, isDark(picture, top, 480), colours)};
 }
 
 /** Returns {blob, seconds, parts, hdr, watchMs, makeMs}. progress(fraction, message); signal stops the work. */
