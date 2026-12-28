@@ -2,4 +2,4 @@
 
 A small test page that makes a short vertical video inside the phone browser. Clips stay on the device.
 
-Uses [Mediabunny](https://mediabunny.dev) (MPL-2.0) and open-source fonts. Their licences are in `vendor/` and `fonts/`.
+Uses [Mediabunny](https://mediabunny.dev) (MPL-2.0) and open-source fonts. Stickers are Microsoft Fluent Emoji (MIT). Licences are in `vendor/`, `fonts/` and `stickers/`.

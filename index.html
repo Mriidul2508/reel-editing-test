@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; media-src blob:; img-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; media-src blob:; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <title>iPhone editing test</title>
 <link rel="icon" href="data:,">
@@ -22,9 +22,18 @@
       <label class="pick"><input type="radio" name="style" value="mirror" checked> Mirror outfit</label>
       <label class="pick"><input type="radio" name="style" value="bed"> Clothes on the bed</label>
     </fieldset>
-    <label for="top">Script line</label><input id="top" maxlength="40" value="Myntra find">
-    <label for="main">Main line</label><input id="main" maxlength="80" value="Festive Kurta Set">
-    <label for="small">Hook (optional)</label><input id="small" maxlength="80">
+    <fieldset><legend>Text look</legend>
+      <label class="pick"><input type="radio" name="look" value="floral" checked> Floral</label>
+      <label class="pick"><input type="radio" name="look" value="cosy"> Cosy</label>
+      <label class="pick"><input type="radio" name="look" value="classic"> Classic</label>
+    </fieldset>
+    <canvas id="preview" width="1080" height="900" role="img" aria-label="Preview of the text and stickers"></canvas>
+    <label for="top">First line</label><input id="top" maxlength="24" value="Myntra">
+    <label for="main">Main line</label><input id="main" maxlength="60" value="Full sleeve Shirts">
+    <label for="small">Last line</label><input id="small" maxlength="40" value="to shop">
+    <fieldset><legend>Stickers, up to 3</legend><div id="stickers"></div></fieldset>
+    <label for="own">Add your own sticker (optional)</label>
+    <input id="own" type="file" accept="image/*">
     <button id="go" class="main">Make the video</button>
   </form>
   <section id="busy" hidden>
