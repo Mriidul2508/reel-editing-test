@@ -1,7 +1,7 @@
-import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js';
-import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js';
-import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js';
-import {pickOne, writeWords} from './words.js';
+import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js?v=b04013c3';
+import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js?v=b04013c3';
+import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js?v=b04013c3';
+import {pickOne, writeWords} from './words.js?v=b04013c3';
 
 const $ = id => document.getElementById(id);
 let finished = false, url = '', file = null, stop = null, lock = null, hidden = 0;
