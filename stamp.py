@@ -11,6 +11,6 @@ for f, text in clean.items():
     if f.suffix == ".js":
         text = re.sub(r"(from '\./\w+\.js)'", rf"\1?v={version}'", text)
     elif f.suffix == ".html":
-        text = re.sub(r'((?:src|href)="(?:test\.js|style\.css))"', rf'\1?v={version}"', text)
+        text = re.sub(r'((?:src|href)="(?:app\.js|style\.css))"', rf'\1?v={version}"', text)
     f.write_text(text, encoding="utf-8", newline="\n")
 print(version)

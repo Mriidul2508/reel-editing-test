@@ -5,16 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; media-src blob:; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
-<title>Reel maker test</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=b04013c3">
-<script type="module" src="test.js?v=b04013c3"></script>
+<title>Reel maker</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=e3ea23df">
+<script type="module" src="app.js?v=e3ea23df"></script>
 </head>
 <body>
 <main>
-  <h1>Reel maker test</h1>
-  <p>Choose your clips and tap Make the video. Clips and cutouts stay on this phone.</p>
   <p id="problem" class="note bad" role="alert" hidden></p>
+  <section id="new">
+  <h1>New video</h1>
+  <p>Choose your clips and tap Make the video. Clips and cutouts stay on this phone.</p>
   <form id="form">
     <label for="clips">Clips</label>
     <input id="clips" type="file" accept="video/*" multiple required>
@@ -48,17 +51,9 @@
     <p>Keep this page open and the screen on.</p>
     <button id="stop" type="button">Stop</button>
   </section>
-  <section id="done" hidden>
-    <h2>Your video</h2>
-    <video id="video" controls playsinline></video>
-    <button id="another" type="button">Make it again with a new look</button>
-    <button id="share" class="main" type="button">Share or save</button>
-    <a id="save" class="button" download="reel-test.mp4">Download</a>
-    <h2>Test result</h2>
-    <p>Check that the colours look right, the movement is smooth and the text is easy to read. Then send this back:</p>
-    <pre id="report"></pre>
-    <button id="copy" type="button">Copy result</button>
   </section>
+  <section id="page" hidden></section>
 </main>
+<nav aria-label="Main"><a href="#new">New video</a><a href="#videos">My videos</a><a href="#returns">Returns</a></nav>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Edits video on the phone itself. Nothing here sends a clip anywhere.
 import {ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, Mp4OutputFormat, Output, canEncodeVideo} from './vendor/mediabunny-1.66.8.min.mjs';
-import {drawLettering, isDark, lettering} from './looks.js?v=b04013c3';
-import {SAMPLE_FPS, mark, pickSegments} from './pick.js?v=b04013c3';
+import {drawLettering, isDark, lettering} from './looks.js?v=e3ea23df';
+import {SAMPLE_FPS, mark, pickSegments} from './pick.js?v=e3ea23df';
 
 export const W = 1080, H = 1920, FPS = 30, BITRATE = 12e6;
 const SW = 180, SH = 320, TEXT_SECONDS = 4;
@@ -58,7 +58,13 @@ export async function artFor(picture, {style, look, palette, text, stickers, col
   return {top, art: await lettering(W, look, palette, text, stickers, isDark(picture, top, 480), colours)};
 }
 
-/** Returns {blob, seconds, parts, hdr, watchMs, makeMs}. progress(fraction, message); signal stops the work. */
+async function coverFrom(frame, options) {
+  const c = canvas(W, H), x = c.getContext('2d'); x.drawImage(frame, 0, 0);
+  const {art, top} = await artFor(frame, options); drawLettering(x, art, top, 9, 99);
+  return (await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9))).arrayBuffer();
+}
+
+/** Returns {blob, seconds, parts, covers, hdr, watchMs, makeMs}. progress(fraction, message); signal stops the work. */
 export async function makeVideo(files, options, progress, signal) {
   const {length} = options, style = STYLES[options.style], clips = [], started = performance.now();
   let output = null;
@@ -78,6 +84,8 @@ export async function makeVideo(files, options, progress, signal) {
     const counts = segments.map(s => Math.max(1, Math.round(s.length * FPS))), all = counts.reduce((a, b) => a + b, 0);
     const textEnd = Math.min(TEXT_SECONDS, all / FPS);
     let done = 0, words = null;
+    // The six strongest moments become cover pictures, taken from the middle of each part.
+    const best = new Set([...segments].sort((a, b) => b.score - a.score).slice(0, 6)), covers = [];
     for (const [n, seg] of segments.entries()) {
       const clip = clips[seg.index], sink = new CanvasSink(clip.track, {width: W, height: H, fit: 'cover', poolSize: 2});
       const times = Array.from({length: counts[n]}, (_, i) => clip.first + seg.start + i / FPS);
@@ -89,6 +97,7 @@ export async function makeVideo(files, options, progress, signal) {
           ctx.globalAlpha = 1; ctx.drawImage(got.canvas, W * (1 - grow) / 2, H * (1 - grow) / 2, W * grow, H * grow);
         } else if (!done) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
         const t = done / FPS;
+        if (got && i === counts[n] >> 1 && best.has(seg)) covers.push({score: seg.score, data: await coverFrom(frame, options)});
         // With no new picture the last one stays, and it already carries its text.
         if (t < textEnd && got) { words ??= await artFor(frame, options); drawLettering(ctx, words.art, words.top, t, textEnd); }
         await source.add(t, 1 / FPS);
@@ -96,9 +105,10 @@ export async function makeVideo(files, options, progress, signal) {
         if (done % 10 === 0) progress(0.35 + done / all * 0.63, `Making part ${n + 1} of ${segments.length}`);
       }
     }
+    if (!covers.length) covers.push({score: 0, data: await coverFrom(frame, options)});
     progress(0.99, 'Finishing');
     await output.finalize();
-    return {blob: new Blob([target.buffer], {type: 'video/mp4'}), seconds: all / FPS, parts: segments.length, hdr: clips.some(c => c.hdr),
+    return {blob: new Blob([target.buffer], {type: 'video/mp4'}), seconds: all / FPS, parts: segments.length, covers: covers.sort((a, b) => b.score - a.score).map(c => c.data), hdr: clips.some(c => c.hdr),
       watchMs: watched - started, makeMs: performance.now() - watched};
   } catch (e) {
     if (output && output.state !== 'finalized') await output.cancel().catch(() => {});

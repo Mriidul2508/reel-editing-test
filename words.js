@@ -28,3 +28,24 @@ export function writeWords(text, kind, month = new Date().getMonth()) {
   const ends = kind === 'mirror' ? ['outfit check', 'to wear now', 'yes or no?', 'styled by me', 'save this look'] : ['to shop', 'which one?', 'save for later', 'my picks', `for ${when.toLowerCase()}`];
   return {top: pickOne(tops), main, small: pickOne(ends.filter(e => !main.toLowerCase().includes(e.replace('for ', ''))))};
 }
+
+const ICONS = {Winter: '❄️', Summer: '☀️', Monsoon: '🌧️', Festive: '✨'};
+const tag = t => '#' + t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_]/gu, '');
+
+/** Caption, hashtags and YouTube text. Says nothing about price, fabric or quality, because the app cannot know. */
+export function writeCopy({product, kind, name, affiliate, month = new Date().getMonth()}) {
+  const read = readProduct(product), when = season(month), icon = ICONS[when], shop = read.shop;
+  const item = (read.name || name || `${when} outfit`).replace(/[<>]/g, '').trim(), find = shop ? `${shop} find` : 'New find';
+  const hook = pickOne(kind === 'mirror'
+    ? [`POV: you found your next ${when.toLowerCase()} outfit ${icon}`, `Would you wear this? ${icon}`, `Outfit check: ${item} ${icon}`, `This ${find} deserved its own reel ${icon}`]
+    : [`Which one are you picking? ${icon}`, `${find}s you should see ${icon}`, `Save this before you shop ${icon}`, `My ${when.toLowerCase()} picks are here ${icon}`]);
+  const ask = pickOne(kind === 'mirror' ? ['Yes or no? Tell me below 👇', 'How would you style it? 👇', 'Rate this look out of 10 👇'] : ['Which one did you love the most? 👇', 'Pick your favourite below 👇', 'Which one should I style next? 👇']);
+  const end = pickOne(['Save this for your next order 🔖', 'Send this to your shopping partner 💌', 'Save it for later 🔖']);
+  const tags = [...new Set([...(affiliate ? ['#affiliate'] : []), tag(shop ? `${shop}finds` : 'shoppingfinds'), tag(item.split(' ').slice(-2).join('')), tag(`${when}outfit`), tag(`${when}fashion`), '#outfitinspo', '#fashionreels', '#indianfashion'])].filter(t => t.length > 2).join(' ');
+  return {
+    caption: `${hook}\n\n${find}: ${item}\n\n${ask}\n${end}`, hashtags: tags,
+    ytTitle: `${find}: ${item} | ${when} ${kind === 'mirror' ? 'outfit idea' : 'haul'} ${icon} #shorts`.slice(0, 100),
+    ytDescription: `${item}${shop ? ` from ${shop}` : ''}.\n\nThe product is tagged in this Short.${affiliate ? '\nThis video uses affiliate links.' : ''}\n\n${tags}`,
+  };
+}
+export const linkIn = text => ((text || '').match(/https?:\/\/[^\s<>"']+/)?.[0] ?? '').replace(/[).,]+$/, '');

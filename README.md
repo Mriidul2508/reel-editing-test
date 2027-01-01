@@ -1,4 +1,4 @@
-# Reel maker test
+# Reel maker
 
 A small test page that makes a short vertical video inside the phone browser. Clips and cutouts stay on the device.
 
