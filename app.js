@@ -1,10 +1,10 @@
-import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js?v=57006de7';
-import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js?v=57006de7';
-import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js?v=57006de7';
-import {freeUrls, h, returnsPage, videoPage, videosPage} from './pages.js?v=57006de7';
-import {leaveSettings, settingsPage} from './posting.js?v=57006de7';
-import {getPost, newId, savePost} from './store.js?v=57006de7';
-import {pickOne, readProduct, writeCopy, writeWords} from './words.js?v=57006de7';
+import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js?v=b03f7f91';
+import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js?v=b03f7f91';
+import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js?v=b03f7f91';
+import {copyButton, freeUrls, h, returnsPage, videoPage, videosPage} from './pages.js?v=b03f7f91';
+import {leaveSettings, settingsPage} from './posting.js?v=b03f7f91';
+import {getPost, newId, savePost} from './store.js?v=b03f7f91';
+import {pickOne, readProduct, writeCopy, writeWords} from './words.js?v=b03f7f91';
 
 const $ = id => document.getElementById(id);
 let latest = '', remake = '', stop = null, lock = null, hidden = 0;
@@ -82,7 +82,7 @@ for (const id of LINES) {
 }
 $('shuffle').addEventListener('click', shuffle);
 ['top', 'main', 'small'].forEach(id => $(id).addEventListener('input', () => { $(id).dataset.mine = $(id).value ? '1' : ''; show(); }));
-$('product').addEventListener('input', () => { fillWords(); show(); });
+$('product').addEventListener('input', () => { $('budget').checked = false; fillWords(); show(); });
 document.querySelectorAll('[name=style]').forEach(r => { r.checked = r.value === (localStorage.style || 'mirror'); r.addEventListener('change', () => { localStorage.style = r.value; fillWords(); show(); }); });
 $('clips').addEventListener('change', async () => { back = null; const f = $('clips').files[0]; if (f) try { back = await firstPicture(f); } catch {} show(); });
 let unusable = false;
@@ -96,7 +96,7 @@ $('form').addEventListener('submit', async e => {
   const files = [...$('clips').files];
   if (files.length > 12) return problem('Choose up to 12 clips for this test.');
   problem(''); hidden = 0;
-  const redo = remake, used = options(), product = $('product').value.trim(); remake = '';
+  const redo = remake, used = options(), budget = $('budget').checked, product = $('product').value.trim(); remake = '';
   $('form').hidden = true; $('busy').hidden = false; $('bar').value = 0; $('status').textContent = 'Starting';
   stop = new AbortController(); await awake(); navigator.storage?.persist?.().catch(() => {});
   try {
@@ -107,8 +107,8 @@ $('form').addEventListener('submit', async e => {
       `Time: watching ${sec(r.watchMs)}, making ${sec(r.makeMs)}`, `Page left during editing: ${hidden} times`, `Browser: ${navigator.userAgent}`].join('\n');
     // A new look replaces the last try and keeps its captions, unless that one is already posted.
     const old = redo && await getPost(redo), same = old && !old.posted && !old.job && !old.doubt && !Object.values(old.tasks).some(Boolean) ? old : null;
-    const post = {id: same?.id ?? newId(), created: Date.now(), kind: used.style, product, name: readProduct(product).name || used.text.main || 'My video', words: used.text, report, covers: r.covers, cover: 0,
-      copy: old?.copy ?? writeCopy({product, kind: used.style, name: used.text.main, affiliate: localStorage.affiliate !== 'no'}), tasks: {}, wishlink: old?.wishlink ?? ''};
+    const post = {id: same?.id ?? newId(), created: Date.now(), kind: used.style, product, budget, name: readProduct(product).name || used.text.main || 'My video', words: used.text, report, covers: r.covers, cover: 0,
+      copy: old?.copy ?? writeCopy({product, kind: used.style, name: used.text.main, budget, affiliate: localStorage.affiliate !== 'no'}), tasks: {}, wishlink: old?.wishlink ?? ''};
     await savePost(post, await r.blob.arrayBuffer());
     latest = post.id; const to = `#video/${post.id}`; if (location.hash === to) route(); else location.hash = to;
   } catch (err) {
@@ -126,7 +126,7 @@ async function route() {
   const again = id === latest && !stop ? () => { remake = id; shuffle(); location.hash = '#new'; $('form').requestSubmit(); } : null;
   try {
     const stale = $('page').childElementCount; if (stale) { $('page').replaceChildren(); freeUrls(); }
-    const kids = await (tab === 'videos' ? videosPage() : tab === 'video' ? videoPage(id, again) : tab === 'settings' ? settingsPage(h, route) : returnsPage(route));
+    const kids = await (tab === 'videos' ? videosPage() : tab === 'video' ? videoPage(id, again) : tab === 'settings' ? settingsPage(h, route, copyButton) : returnsPage(route));
     if (mine !== visit) return;
     $('new').hidden = true; $('page').hidden = false; $('page').replaceChildren(...kids.flat().filter(Boolean)); scrollTo(0, 0);
   } catch (e) { problem(e.message); }

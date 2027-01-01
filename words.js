@@ -32,20 +32,42 @@ export function writeWords(text, kind, month = new Date().getMonth()) {
 const ICONS = {Winter: '❄️', Summer: '☀️', Monsoon: '🌧️', Festive: '✨'};
 const tag = t => '#' + t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_]/gu, '');
 
-/** Caption, hashtags and YouTube text. Says nothing about price, fabric or quality, because the app cannot know. */
-export function writeCopy({product, kind, name, affiliate, month = new Date().getMonth()}) {
-  const read = readProduct(product), when = season(month), icon = ICONS[when], shop = read.shop;
+/** Instagram allows 5 hashtags on a reel. */
+export const MOST_TAGS = 5;
+export const countTags = text => (String(text).match(/#[\p{L}\p{N}_]/gu) ?? []).length;
+const SAME = {tee: 'tshirt', tees: 'tshirt', dresses: 'dress', kurtis: 'kurti', coord: 'coordset', coords: 'coordset', jewelry: 'jewellery', purse: 'bag'};
+const PLURAL = new Set(['jeans', 'pants', 'trousers', 'heels', 'flats', 'sandals', 'shoes', 'leggings', 'earrings', 'dress']);
+/** The plain word people search for: "Ribbed Sweaters" gives "sweater". */
+export function itemType(text) {
+  const all = [...String(text || '').matchAll(new RegExp(TYPES.source, 'gi'))], word = all.at(-1)?.[0].toLowerCase().replaceAll('-', '') ?? '';
+  return SAME[word] ?? (PLURAL.has(word) ? word : word.replace(/s$/, ''));
+}
+/** The product decides first (a sweater is winter wear in July too), then the calendar. */
+export function seasonOf(text, month) {
+  const t = String(text || '').toLowerCase().replace(/[-_/]/g, ' ');
+  if (/\b(winter|woollen|woolen|wool|fleece|thermal|sweaters?|sweatshirts?|hoodies?|jackets?|coats?|cardigans?)\b/.test(t)) return 'Winter';
+  if (/\b(summer|linen|sleeveless|shorts)\b/.test(t)) return 'Summer';
+  return season(month);
+}
+
+/** Caption, hashtags and YouTube text. Price is mentioned only when the creator ticks Budget find. */
+export function writeCopy({product, kind, name, affiliate, budget = false, month = new Date().getMonth()}) {
+  const read = readProduct(product), about = `${product || ''} ${name || ''}`, when = seasonOf(about, month), icon = ICONS[when], shop = read.shop, low = when.toLowerCase();
   const item = (read.name || name || `${when} outfit`).replace(/[<>]/g, '').trim(), find = shop ? `${shop} find` : 'New find';
+  const type = itemType(read.name) || itemType(name), who = /\b(men|mens|men's)\b/i.test(about.replace(/[-_/]/g, ' ')) ? 'men' : 'women';
   const hook = pickOne(kind === 'mirror'
-    ? [`POV: you found your next ${when.toLowerCase()} outfit ${icon}`, `Would you wear this? ${icon}`, `Outfit check: ${item} ${icon}`, `This ${find} deserved its own reel ${icon}`]
-    : [`Which one are you picking? ${icon}`, `${find}s you should see ${icon}`, `Save this before you shop ${icon}`, `My ${when.toLowerCase()} picks are here ${icon}`]);
+    ? [`POV: you found your next ${low} outfit ${icon}`, `Would you wear this? ${icon}`, `Outfit check: ${item} ${icon}`, `This ${find} deserved its own reel ${icon}`]
+    : [`Which one are you picking? ${icon}`, `${find}s you should see ${icon}`, `Save this before you shop ${icon}`, `My ${low} picks are here ${icon}`]);
   const ask = pickOne(kind === 'mirror' ? ['Yes or no? Tell me below 👇', 'How would you style it? 👇', 'Rate this look out of 10 👇'] : ['Which one did you love the most? 👇', 'Pick your favourite below 👇', 'Which one should I style next? 👇']);
   const end = pickOne(['Save this for your next order 🔖', 'Send this to your shopping partner 💌', 'Save it for later 🔖']);
-  const tags = [...new Set([...(affiliate ? ['#affiliate'] : []), tag(shop ? `${shop}finds` : 'shoppingfinds'), tag(item.split(' ').slice(-2).join('')), tag(`${when}outfit`), tag(`${when}fashion`), '#outfitinspo', '#fashionreels', '#indianfashion'])].filter(t => t.length > 2).join(' ');
+  const searched = [shop, type || 'outfit', `for ${who}`].filter(Boolean).join(' '), line = `${searched[0].toUpperCase()}${searched.slice(1)} | ${low} wear${budget ? ' | under budget' : ''}`;
+  // Most useful first, because only a few fit.
+  const words = [type && `${shop}${type}`, `${low}wear`, budget && 'underbudget', type && `${type}for${who}`, `${shop || 'shopping'}finds`, `${low}outfit`, 'outfitinspo', `${low}fashion`, 'indianfashion'];
+  const tags = [...new Set([...(affiliate ? ['#affiliate'] : []), ...words.filter(Boolean).map(tag)])];
   return {
-    caption: `${hook}\n\n${find}: ${item}\n\n${ask}\n${end}`, hashtags: tags,
-    ytTitle: `${find}: ${item} | ${when} ${kind === 'mirror' ? 'outfit idea' : 'haul'} ${icon} #shorts`.slice(0, 100),
-    ytDescription: `${item}${shop ? ` from ${shop}` : ''}.\n\nThe product is tagged in this Short.${affiliate ? '\nThis video uses affiliate links.' : ''}\n\n${tags}`,
+    caption: `${hook}\n\n${find}: ${item}\n${line}\n\n${ask}\n${end}`, hashtags: tags.slice(0, MOST_TAGS).join(' '),
+    ytTitle: `${find}: ${item} | ${when} wear${budget ? ' under budget' : ''} ${icon} #shorts`.slice(0, 100),
+    ytDescription: `${item}${shop ? ` from ${shop}` : ''}.\n${line}\n\nThe product is tagged in this Short.${affiliate ? '\nThis video uses affiliate links.' : ''}\n\n${tags.join(' ')}`,
   };
 }
 export const linkIn = text => ((text || '').match(/https?:\/\/[^\s<>"']+/)?.[0] ?? '').replace(/[).,]+$/, '');

@@ -1,7 +1,7 @@
 // My videos (captions, cover, checklist) and Returns.
-import {changePost, changeReturn, deletePost, deleteReturn, getPost, getVideo, newId, posts, returns, saveReturn} from './store.js?v=57006de7';
-import {postBox} from './posting.js?v=57006de7';
-import {linkIn, writeCopy} from './words.js?v=57006de7';
+import {changePost, changeReturn, deletePost, deleteReturn, getPost, getVideo, newId, posts, returns, saveReturn} from './store.js?v=b03f7f91';
+import {postBox} from './posting.js?v=b03f7f91';
+import {MOST_TAGS, countTags, linkIn, writeCopy} from './words.js?v=b03f7f91';
 
 export const STEPS = [['saved', 'Save the video'], ['instagram', 'Post the reel on Instagram'], ['wishlink', 'Create the Wishlink'], ['youtube', 'Upload the YouTube Short'], ['tagged', 'Tag the product on YouTube'], ['story', 'Share to story with the link (optional)']];
 const left = p => STEPS.filter(([k]) => k !== 'story' && !p.tasks[k]).length;
@@ -24,7 +24,7 @@ async function copyText(button, text) {
   catch { const t = h('textarea', {value: text}); document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) return problem('Copy did not work. Press and hold the text to copy it.'); }
   button.textContent = 'Copied'; setTimeout(() => { button.textContent = was; }, 1500);
 }
-const copyButton = (label, text) => h('button', {type: 'button', onclick: e => copyText(e.currentTarget, text())}, label);
+export const copyButton = (label, text) => h('button', {type: 'button', onclick: e => copyText(e.currentTarget, text())}, label);
 const go = (label, href) => h('a', {className: 'button', href, target: '_blank', rel: 'noopener'}, label);
 function giveFile(label, file, main) {
   if (navigator.canShare?.({files: [file]})) return h('button', {type: 'button', className: main ? 'main' : '', onclick: safe(() => navigator.share({files: [file]}))}, label);
@@ -60,11 +60,21 @@ export async function videoPage(id, again) {
   // ---- captions ----
   const fields = {}, kept = h('p', {role: 'status', className: 'soft'}); let timer = 0;
   const keep = async () => { clearTimeout(timer); timer = 0; const copy = Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.value])); p = await changePost(id, x => ({...x, copy})) ?? p; kept.textContent = 'Saved'; };
-  const box = (key, label, rows, max) => { fields[key] = h('textarea', {id: `f-${key}`, rows, maxLength: max, value: p.copy[key], oninput: () => { kept.textContent = ''; clearTimeout(timer); timer = setTimeout(safe(keep), 400); }, onchange: safe(keep)}); return [h('label', {htmlFor: `f-${key}`}, label), fields[key]]; };
-  const rewrite = h('button', {type: 'button', onclick: safe(async () => { const c = writeCopy({product: p.product, kind: p.kind, name: p.words.main, affiliate: localStorage.affiliate !== 'no'}); for (const k in fields) fields[k].value = c[k]; await keep(); })}, 'Write new captions');
+  const box = (key, label, rows, max) => { fields[key] = h('textarea', {id: `f-${key}`, rows, maxLength: max, value: p.copy[key], oninput: () => { showTags(); kept.textContent = ''; clearTimeout(timer); timer = setTimeout(safe(keep), 400); }, onchange: safe(keep)}); return [h('label', {htmlFor: `f-${key}`}, label), fields[key]]; };
+  const tagNote = h('p', {role: 'status'});
+  const showTags = () => { const n = fields.hashtags ? countTags(`${fields.caption.value} ${fields.hashtags.value}`) : 0, over = n - MOST_TAGS; tagNote.className = over > 0 ? 'note bad' : 'soft'; tagNote.textContent = over > 0 ? `Instagram allows ${MOST_TAGS} hashtags. Remove ${over}.` : `${n} of ${MOST_TAGS} hashtags used`; };
+  /** Puts a hashtag in without going over the limit: the last one makes room. */
+  const withTag = (tag, first) => { const rest = fields.hashtags.value.split(/\s+/).filter(t => t && t.toLowerCase() !== tag).slice(0, MOST_TAGS - 1); return (first ? [tag, ...rest] : [...rest, tag]).join(' '); };
+  const rewrite = h('button', {type: 'button', onclick: safe(async () => { const c = writeCopy({product: p.product, kind: p.kind, name: p.words.main, budget: !!p.budget, affiliate: localStorage.affiliate !== 'no'}); for (const k in fields) fields[k].value = c[k]; showTags(); await keep(); })}, 'Write new captions');
   const label = h('input', {type: 'checkbox', checked: localStorage.affiliate !== 'no', onchange: safe(async e => {
     localStorage.affiliate = e.target.checked ? 'yes' : 'no'; const rest = fields.hashtags.value.replace(/#affiliate\b\s*/gi, '').trim(), d = fields.ytDescription.value.replace(/#affiliate\b[ ]*/gi, '').replace('\nThis video uses affiliate links.', '');
-    fields.hashtags.value = e.target.checked ? `#affiliate ${rest}`.trim() : rest; fields.ytDescription.value = e.target.checked ? `${d}\nThis video uses affiliate links.` : d; await keep();
+    fields.hashtags.value = e.target.checked ? withTag('#affiliate', true) : rest; fields.ytDescription.value = e.target.checked ? `${d}\nThis video uses affiliate links.` : d; showTags(); await keep();
+  })});
+  const budget = h('input', {type: 'checkbox', checked: !!p.budget, onchange: safe(async e => {
+    const on = e.target.checked; p = await changePost(id, x => ({...x, budget: on})) ?? p;
+    for (const k of ['caption', 'ytDescription']) { const plain = fields[k].value.replace(' | under budget', ''); fields[k].value = on ? plain.replace(/ wear$/m, '$& | under budget') : plain; }
+    const title = fields.ytTitle.value.replace(' wear under budget', ' wear'); fields.ytTitle.value = (on ? title.replace(' wear', ' wear under budget') : title).slice(0, 100);
+    fields.hashtags.value = on ? withTag('#underbudget') : fields.hashtags.value.replace(/#underbudget\b\s*/gi, '').trim(); showTags(); await keep();
   })});
 
   // ---- checklist ----
@@ -72,13 +82,13 @@ export async function videoPage(id, again) {
   const showCount = () => { const n = left(p); count.textContent = n ? `${n} step${n > 1 ? 's' : ''} left` : 'All done. Well done!'; };
   const step = (key, ...kids) => h('li', {}, h('label', {className: 'pick'}, h('input', {type: 'checkbox', 'data-step': key, checked: !!p.tasks[key], onchange: safe(async e => { const on = e.target.checked; p = await changePost(id, x => ({...x, tasks: {...x.tasks, [key]: on}})); showCount(); })}), STEPS.find(([k]) => k === key)[1]), ...kids);
   const wish = h('input', {id: 'wish', type: 'url', value: p.wishlink, placeholder: 'https://', autocomplete: 'off', onchange: safe(async () => { p = await changePost(id, x => ({...x, wishlink: wish.value.trim()})); })});
-  showCount();
+  showCount(); showTags();
   const posting = postBox({h, copyButton, share: () => giveFile('2. Share the video, choose Instagram, then Reel', video, true), post: p, video, coverOf: x => coverOf(x), caption: () => `${fields.caption.value}\n\n${fields.hashtags.value}`.trim(), onPosted: x => { p = x; const t = document.querySelector('[data-step=instagram]'); if (t) t.checked = true; showCount(); }});
   return [h('a', {className: 'back', href: '#videos'}, '‹ My videos'), h('h1', {}, p.name), player, giveFile('Share or save the video', video, true),
     again && h('button', {type: 'button', id: 'another', onclick: again}, 'Make it again with a new look'),
     h('h2', {}, 'Cover'), h('p', {}, 'Tap the picture you like best.'), covers, coverSave,
-    h('h2', {}, 'Captions'), h('p', {}, 'Written for you. Change anything; it saves by itself.'), box('caption', 'Instagram caption', 8, 1800), box('hashtags', 'Hashtags', 3, 400), box('ytTitle', 'YouTube title', 2, 100), box('ytDescription', 'YouTube description', 6, 4000), kept,
-    h('label', {className: 'pick'}, label, 'Say that links are affiliate links'), rewrite,
+    h('h2', {}, 'Captions'), h('p', {}, 'Written for you. Change anything; it saves by itself.'), box('caption', 'Instagram caption', 8, 1800), box('hashtags', 'Hashtags', 3, 400), tagNote, box('ytTitle', 'YouTube title', 2, 100), box('ytDescription', 'YouTube description', 6, 4000), kept,
+    h('label', {className: 'pick'}, label, 'Say that links are affiliate links'), h('label', {className: 'pick'}, budget, 'Budget find (adds "under budget")'), rewrite,
     posting, h('h2', {}, 'Posting checklist'), count,
     h('ol', {className: 'steps'},
       step('saved', h('p', {}, 'Use the two Save buttons above to put the video and cover in Photos.')),

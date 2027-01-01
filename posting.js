@@ -1,6 +1,7 @@
 // Settings (private code, Instagram, songs) and the Approve and post box.
-import {call, lock, startPost, unlock, unlocked} from './cloud.js?v=57006de7';
-import {changePost} from './store.js?v=57006de7';
+import {call, lock, startPost, unlock, unlocked} from './cloud.js?v=b03f7f91';
+import {MOST_TAGS, countTags} from './words.js?v=b03f7f91';
+import {changePost} from './store.js?v=b03f7f91';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let playing = null;
@@ -33,6 +34,7 @@ export function postBox({h, copyButton, share, post, video, coverOf, caption, on
     const pick = h('select', {id: 'song', onchange: e => { at = Number(e.target.value); if (at === -2) { at = all.length ? 0 : -1; byHand(); } }}, all.map((s, i) => h('option', {value: i, selected: i === at}, s.artist ? `${s.title} - ${s.artist}` : s.title)), h('option', {value: -1, selected: at < 0}, 'No song'), h('option', {value: -2}, 'Any other song (add it in Instagram)'));
     const go = h('button', {type: 'button', className: 'main', onclick: async () => {
       if (!sure) { sure = true; go.textContent = `Tap again to post to @${name}`; setTimeout(() => { sure = false; go.textContent = 'Approve and post'; }, 5000); return; }
+      if (countTags(caption()) > MOST_TAGS) return choose(`Instagram allows ${MOST_TAGS} hashtags. Remove some above, then try again.`);
       const used = song(); draw(say); let job = '';
       try { await startPost({video, cover: coverOf(p), caption: caption(), song: used?.audio_id, say: t => { say.textContent = t; }, keep: async j => { job = j; await keep({job: j, doubt: false}); }}); await follow(job); }
       catch (e) { if (job) return follow(job); ready(e.message); }        // the request may have arrived, so ask before offering another try
@@ -64,7 +66,7 @@ export function postBox({h, copyButton, share, post, video, coverOf, caption, on
   return box;
 }
 
-export async function settingsPage(h, redraw) {
+export async function settingsPage(h, redraw, copyButton) {
   const say = h('p', {role: 'alert', className: 'note bad', hidden: true}), tell = t => { say.textContent = t; say.hidden = !t; };
   const safe = work => async e => { e?.preventDefault(); const b = e?.submitter ?? e?.currentTarget; if (b) b.disabled = true; tell(''); try { await work(); } catch (x) { tell(x.message); } finally { if (b) b.disabled = false; } };
   const title = h('h1', {}, 'Settings');
@@ -84,12 +86,22 @@ export async function settingsPage(h, redraw) {
   const drawMine = () => mine.replaceChildren(...s.songs.map(x => h('li', {className: 'row'}, label(x), h('button', {type: 'button', 'aria-label': `Remove ${x.title}`, onclick: safe(async () => { s.songs = (await call('removeSong', {audio_id: x.audio_id})).songs; drawMine(); })}, 'Remove'))));
   const listen = x => x.preview ? h('button', {type: 'button', 'aria-label': `Play ${x.title}`, onclick: e => { const b = e.currentTarget, same = playing?.src === x.preview; document.querySelectorAll('.play').forEach(o => { o.textContent = 'Play'; }); stopSound(); if (same) return; playing = new Audio(x.preview); playing.onended = () => { b.textContent = 'Play'; playing = null; }; playing.play().then(() => { b.textContent = 'Stop'; }, () => tell('This song did not play. Try another.')); }, className: 'play'}, 'Play')
     : x.open && h('a', {className: 'button', href: x.open, target: '_blank', rel: 'noopener'}, 'Listen');
-  const search = safe(async () => { stopSound(); const asked = q.value.trim(), r = await call('search', {q: asked}), exact = r.songs.filter(x => isMatch(x, asked)), list = [...exact, ...r.songs.filter(x => !exact.includes(x))]; note.hidden = !asked; note.className = `note ${exact.length ? 'good' : 'bad'}`; note.textContent = exact.length ? 'Found. Check the singer, because covers can have the same name.' : `"${asked}" is not in the songs Instagram gives to apps. Check the spelling. The songs below are different ones. To use the exact song, open your video and choose "Any other song".`; found.replaceChildren(...list.map(x => { const add = h('button', {type: 'button', disabled: has(x.audio_id), 'aria-label': `Add ${x.title}`, onclick: safe(async () => { s.songs = (await call('addSong', x)).songs; drawMine(); add.textContent = 'Added'; setTimeout(() => { add.disabled = true; }); })}, has(x.audio_id) ? 'Added' : 'Add'); return h('li', {className: 'row'}, label(x), listen(x), add); })); if (!r.songs.length) found.append(h('li', {}, 'Nothing found. Try another word.')); });
+  const search = safe(async () => { stopSound(); const asked = q.value.trim(), r = await call('search', {q: asked}), exact = r.songs.filter(x => isMatch(x, asked)), list = [...exact, ...r.songs.filter(x => !exact.includes(x))]; note.hidden = !asked; note.className = `note ${exact.length ? 'good' : 'bad'}`; note.textContent = exact.length ? 'Found. Check the singer, because covers can have the same name.' : `"${asked}" is not in the songs Instagram gives to apps. Check the spelling. The songs below are different ones. To use the exact song, open your video and choose "Any other song".`; found.replaceChildren(...list.map(songRow)); if (!r.songs.length) found.append(h('li', {}, 'Nothing found. Try another word.')); });
+  const songRow = x => { const add = h('button', {type: 'button', disabled: has(x.audio_id), 'aria-label': `Add ${x.title}`, onclick: safe(async () => { s.songs = (await call('addSong', x)).songs; drawMine(); add.textContent = 'Added'; setTimeout(() => { add.disabled = true; }); })}, has(x.audio_id) ? 'Added' : 'Add'); return h('li', {className: 'row'}, label(x), listen(x), add); };
+  const hot = h('ul', {className: 'list'}), hotNote = h('p', {role: 'status', hidden: true});
+  const trending = safe(async () => {
+    stopSound(); hotNote.hidden = false; hotNote.className = ''; hotNote.textContent = 'Checking which songs can be posted. This takes a few seconds.'; hot.replaceChildren();
+    let r; try { r = await call('trending'); } catch (e) { hotNote.hidden = true; throw new Error(e.message === 'Unknown action.' ? 'The trending list is not online yet.' : e.message); }
+    const can = r.songs.filter(x => x.match), cannot = r.songs.filter(x => !x.match);
+    hotNote.textContent = `${r.source}: ${can.length} of ${r.songs.length} can be posted automatically. For the others, copy the name and choose "Any other song" on your video.`;
+    hot.replaceChildren(...can.map(x => songRow(x.match)), ...cannot.map(x => h('li', {className: 'row'}, label(x), copyButton('Copy name', () => `${x.title} ${x.artist}`.trim()))));
+  });
   drawMine();
   return [title, say, h('h2', {}, 'Instagram'),
     s.connected ? h('p', {className: `note ${s.days < 7 ? 'bad' : 'good'}`}, s.days < 0 ? 'The connection has expired. Connect again.' : `Connected to @${s.username}. Connect again within ${s.days} days.`) : h('p', {}, 'Not connected yet.'),
     s.connected && s.days >= 7 ? h('details', {}, h('summary', {}, 'Connect again'), form) : form,
     s.connected && [h('h2', {}, 'My songs'), h('p', {}, 'Add 10 to 15 songs. Each reel starts with the one that has waited longest. Instagram allows only some songs here, so many famous ones are missing.'), mine,
+      h('button', {type: 'button', onclick: trending}, 'Show songs trending in India'), hotNote, hot,
       h('form', {onsubmit: search}, h('label', {htmlFor: 'q'}, 'Find songs'), q, h('button', {}, 'Search')), note, found].flat(),
     h('h2', {}, 'This phone'), out].flat();
 }
