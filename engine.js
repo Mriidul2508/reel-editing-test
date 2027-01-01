@@ -1,7 +1,7 @@
 // Edits video on the phone itself. Nothing here sends a clip anywhere.
 import {ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, CanvasSource, Input, Mp4OutputFormat, Output, canEncodeVideo} from './vendor/mediabunny-1.66.8.min.mjs';
-import {drawLettering, isDark, lettering} from './looks.js?v=2172ceb2';
-import {SAMPLE_FPS, mark, pickSegments} from './pick.js?v=2172ceb2';
+import {drawLettering, isDark, lettering} from './looks.js?v=ec59b86e';
+import {SAMPLE_FPS, mark, pickSegments} from './pick.js?v=ec59b86e';
 
 export const W = 1080, H = 1920, FPS = 30, BITRATE = 12e6;
 const SW = 180, SH = 320, TEXT_SECONDS = 4;

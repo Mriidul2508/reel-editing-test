@@ -1,7 +1,7 @@
 // My videos (captions, cover, checklist) and Returns.
-import {changePost, changeReturn, deletePost, deleteReturn, getPost, getVideo, newId, posts, returns, saveReturn} from './store.js?v=2172ceb2';
-import {postBox} from './posting.js?v=2172ceb2';
-import {linkIn, writeCopy} from './words.js?v=2172ceb2';
+import {changePost, changeReturn, deletePost, deleteReturn, getPost, getVideo, newId, posts, returns, saveReturn} from './store.js?v=ec59b86e';
+import {postBox} from './posting.js?v=ec59b86e';
+import {linkIn, writeCopy} from './words.js?v=ec59b86e';
 
 export const STEPS = [['saved', 'Save the video'], ['instagram', 'Post the reel on Instagram'], ['wishlink', 'Create the Wishlink'], ['youtube', 'Upload the YouTube Short'], ['tagged', 'Tag the product on YouTube'], ['story', 'Share to story with the link (optional)']];
 const left = p => STEPS.filter(([k]) => k !== 'story' && !p.tasks[k]).length;

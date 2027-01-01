@@ -1,6 +1,6 @@
-// Settings (login, Instagram, songs) and the Approve and post box.
-import {call, logIn, logOut, loggedIn, startPost} from './cloud.js?v=2172ceb2';
-import {changePost} from './store.js?v=2172ceb2';
+// Settings (private code, Instagram, songs) and the Approve and post box.
+import {call, lock, startPost, unlock, unlocked} from './cloud.js?v=ec59b86e';
+import {changePost} from './store.js?v=ec59b86e';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let playing = null;
@@ -41,7 +41,7 @@ export function postBox({h, post, video, coverOf, caption, onPosted}) {
     if (p.posted) return draw(h('p', {className: 'note good'}, 'Posted on Instagram.'), p.posted !== 'yes' && h('a', {className: 'button', href: p.posted, target: '_blank', rel: 'noopener'}, 'Open the reel'));
     if (p.doubt) return draw(again('Instagram did not confirm this post, so it may already be live. Look at your profile first.'),
       h('button', {type: 'button', onclick: async () => { await keep({doubt: false, posted: 'yes', tasks: {...p.tasks, instagram: true}}); onPosted(p); ready(); }}, 'It is posted'), h('button', {type: 'button', onclick: async () => { await keep({doubt: false}); ready(); }}, 'It is not there'));
-    if (!loggedIn()) return draw(h('p', {}, 'Log in to post from here, or use the steps below.'), h('a', {className: 'button', href: '#settings'}, 'Open Settings'));
+    if (!unlocked()) return draw(h('p', {}, 'Enter the private code in Settings to post from here, or use the steps below.'), h('a', {className: 'button', href: '#settings'}, 'Open Settings'));
     draw(h('p', {role: 'status'}, 'Loading'));
     try {
       const s = await call('status'); name = s.username;
@@ -57,11 +57,11 @@ export async function settingsPage(h, redraw) {
   const say = h('p', {role: 'alert', className: 'note bad', hidden: true}), tell = t => { say.textContent = t; say.hidden = !t; };
   const safe = work => async e => { e?.preventDefault(); const b = e?.submitter ?? e?.currentTarget; if (b) b.disabled = true; tell(''); try { await work(); } catch (x) { tell(x.message); } finally { if (b) b.disabled = false; } };
   const title = h('h1', {}, 'Settings');
-  if (!loggedIn()) {
-    const email = h('input', {id: 'email', type: 'email', autocomplete: 'username', required: true}), pass = h('input', {id: 'pass', type: 'password', autocomplete: 'current-password', required: true});
-    return [title, h('p', {}, 'Log in to post reels from this app. Making videos works without it.'), say, h('form', {onsubmit: safe(async () => { await logIn(email.value.trim(), pass.value); await redraw(); })}, h('label', {htmlFor: 'email'}, 'Email'), email, h('label', {htmlFor: 'pass'}, 'Password'), pass, h('button', {className: 'main'}, 'Log in'))];
+  if (!unlocked()) {
+    const code = h('input', {id: 'code', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, required: true});
+    return [title, h('p', {}, 'Enter the private code once to post reels from this phone. Making videos works without it.'), say, h('form', {onsubmit: safe(async () => { await unlock(code.value); await redraw(); })}, h('label', {htmlFor: 'code'}, 'Private code'), code, h('button', {className: 'main'}, 'Unlock posting'))];
   }
-  const out = h('button', {type: 'button', onclick: () => { logOut(); redraw(); }}, 'Log out');
+  const out = h('button', {type: 'button', onclick: () => { lock(); redraw(); }}, 'Lock posting on this phone');
   let s; try { s = await call('status'); } catch (e) { tell(e.message); return [title, say, h('button', {type: 'button', onclick: redraw}, 'Try again'), out]; }
 
   const token = h('input', {id: 'token', type: 'password', autocomplete: 'off', required: true}), which = h('div');
@@ -80,6 +80,6 @@ export async function settingsPage(h, redraw) {
     s.connected && s.days >= 7 ? h('details', {}, h('summary', {}, 'Connect again'), form) : form,
     s.connected && [h('h2', {}, 'My songs'), h('p', {}, 'Add 10 to 15 songs. Each reel starts with the one that has waited longest. Instagram allows only some songs here, so many famous ones are missing.'), mine,
       h('form', {onsubmit: search}, h('label', {htmlFor: 'q'}, 'Find songs'), q, h('button', {}, 'Search')), found].flat(),
-    h('h2', {}, 'Login'), out].flat();
+    h('h2', {}, 'This phone'), out].flat();
 }
 export const leaveSettings = stopSound;

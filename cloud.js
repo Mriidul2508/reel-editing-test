@@ -1,28 +1,22 @@
-// Login and calls to the posting helper. The key below is the public one; it opens nothing without a login.
+// The private code and calls to the posting helper. The key below is the public one; it opens nothing without the code.
 const BASE = 'https://camyppalpeypcchvzfmm.supabase.co', KEY = 'sb_publishable_sgZCmmXn2bquchtn-vRsnA_1OI5zVBy';
-const read = () => { try { return JSON.parse(localStorage.session || 'null'); } catch { return null; } };
 const offline = () => new Error('Could not reach the posting helper. Check the internet. If it was not used for a week, it may need restarting in Supabase.');
-export const loggedIn = () => !!read();
-export const logOut = () => { localStorage.removeItem('session'); };
+export const unlocked = () => !!localStorage.code;
+export const lock = () => { localStorage.removeItem('code'); };
+localStorage.removeItem('session');
 
-async function auth(kind, body) {
-  let r, d; try { r = await fetch(`${BASE}/auth/v1/token?grant_type=${kind}`, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}); d = await r.json(); } catch { throw offline(); }
-  if (!r.ok) { if (kind === 'refresh_token' && r.status < 500) logOut(); throw new Error(kind === 'password' && r.status === 400 ? 'The email or password is not right.' : r.status >= 500 ? offline().message : 'Log in again in Settings.'); }
-  localStorage.session = JSON.stringify({access: d.access_token, refresh: d.refresh_token, until: Date.now() + (d.expires_in - 60) * 1000});
-}
-export const logIn = (email, password) => auth('password', {email, password});
-let renewing = null;
-async function access() {
-  const s = read(); if (!s) throw new Error('Log in first, in Settings.');
-  if (Date.now() > s.until) await (renewing ??= auth('refresh_token', {refresh_token: s.refresh}).finally(() => { renewing = null; }));
-  return read().access;
-}
 export async function call(action, body = {}) {
-  const token = await access(); let r, d;
-  try { r = await fetch(`${BASE}/functions/v1/studio`, {method: 'POST', headers: {apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'}, body: JSON.stringify({...body, action})}); d = await r.json(); } catch { throw offline(); }
-  if (r.status === 401) logOut();
+  if (!unlocked()) throw new Error('Enter the private code first, in Settings.');
+  let r, d;
+  try { r = await fetch(`${BASE}/functions/v1/studio`, {method: 'POST', headers: {apikey: KEY, 'x-code': localStorage.code, 'Content-Type': 'application/json'}, body: JSON.stringify({...body, action})}); d = await r.json(); } catch { throw offline(); }
+  if (r.status === 401) lock();
   if (!r.ok) throw new Error(d.error || d.message || 'The posting helper did not answer. Try again.');
   return d;
+}
+/** Keeps the code on this phone only if the helper accepts it. */
+export async function unlock(code) {
+  code = code.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!code) throw new Error('Enter the private code.');
+  localStorage.code = code; try { await call('status'); } catch (e) { lock(); throw e; }
 }
 const send = (url, blob, progress) => new Promise((ok, bad) => {
   const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('Content-Type', blob.type);

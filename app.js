@@ -1,10 +1,10 @@
-import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js?v=2172ceb2';
-import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js?v=2172ceb2';
-import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js?v=2172ceb2';
-import {freeUrls, h, returnsPage, videoPage, videosPage} from './pages.js?v=2172ceb2';
-import {leaveSettings, settingsPage} from './posting.js?v=2172ceb2';
-import {getPost, newId, savePost} from './store.js?v=2172ceb2';
-import {pickOne, readProduct, writeCopy, writeWords} from './words.js?v=2172ceb2';
+import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js?v=ec59b86e';
+import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js?v=ec59b86e';
+import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js?v=ec59b86e';
+import {freeUrls, h, returnsPage, videoPage, videosPage} from './pages.js?v=ec59b86e';
+import {leaveSettings, settingsPage} from './posting.js?v=ec59b86e';
+import {getPost, newId, savePost} from './store.js?v=ec59b86e';
+import {pickOne, readProduct, writeCopy, writeWords} from './words.js?v=ec59b86e';
 
 const $ = id => document.getElementById(id);
 let latest = '', remake = '', stop = null, lock = null, hidden = 0;
