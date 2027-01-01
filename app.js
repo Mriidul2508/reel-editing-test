@@ -1,9 +1,10 @@
-import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js?v=e3ea23df';
-import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js?v=e3ea23df';
-import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js?v=e3ea23df';
-import {freeUrls, returnsPage, videoPage, videosPage} from './pages.js?v=e3ea23df';
-import {getPost, newId, savePost} from './store.js?v=e3ea23df';
-import {pickOne, readProduct, writeCopy, writeWords} from './words.js?v=e3ea23df';
+import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js?v=2172ceb2';
+import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js?v=2172ceb2';
+import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js?v=2172ceb2';
+import {freeUrls, h, returnsPage, videoPage, videosPage} from './pages.js?v=2172ceb2';
+import {leaveSettings, settingsPage} from './posting.js?v=2172ceb2';
+import {getPost, newId, savePost} from './store.js?v=2172ceb2';
+import {pickOne, readProduct, writeCopy, writeWords} from './words.js?v=2172ceb2';
 
 const $ = id => document.getElementById(id);
 let latest = '', remake = '', stop = null, lock = null, hidden = 0;
@@ -105,7 +106,7 @@ $('form').addEventListener('submit', async e => {
       `Video: ${r.seconds.toFixed(1)} s, ${r.parts} parts, ${W}x${H}, ${mb(r.blob.size)}${r.blob.size > 50e6 ? ' (over 50 MB)' : ''}`,
       `Time: watching ${sec(r.watchMs)}, making ${sec(r.makeMs)}`, `Page left during editing: ${hidden} times`, `Browser: ${navigator.userAgent}`].join('\n');
     // A new look replaces the last try and keeps its captions, unless that one is already posted.
-    const old = redo && await getPost(redo), same = old && !Object.values(old.tasks).some(Boolean) ? old : null;
+    const old = redo && await getPost(redo), same = old && !old.posted && !old.job && !old.doubt && !Object.values(old.tasks).some(Boolean) ? old : null;
     const post = {id: same?.id ?? newId(), created: Date.now(), kind: used.style, product, name: readProduct(product).name || used.text.main || 'My video', words: used.text, report, covers: r.covers, cover: 0,
       copy: old?.copy ?? writeCopy({product, kind: used.style, name: used.text.main, affiliate: localStorage.affiliate !== 'no'}), tasks: {}, wishlink: old?.wishlink ?? ''};
     await savePost(post, await r.blob.arrayBuffer());
@@ -119,13 +120,13 @@ $('stop').addEventListener('click', () => stop?.abort());
 // ---- tabs ----
 let visit = 0;
 async function route() {
-  const mine = ++visit, [tab, id] = (location.hash.slice(1) || 'new').split('/'), isNew = !['videos', 'video', 'returns'].includes(tab);
+  leaveSettings(); const mine = ++visit, [tab, id] = (location.hash.slice(1) || 'new').split('/'), isNew = !['videos', 'video', 'returns', 'settings'].includes(tab);
   document.querySelectorAll('nav a').forEach(a => { if (a.hash === (isNew ? '#new' : tab === 'video' ? '#videos' : `#${tab}`)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (isNew) { $('page').replaceChildren(); freeUrls(); $('page').hidden = true; $('new').hidden = false; return; }
   const again = id === latest && !stop ? () => { remake = id; shuffle(); location.hash = '#new'; $('form').requestSubmit(); } : null;
   try {
     const stale = $('page').childElementCount; if (stale) { $('page').replaceChildren(); freeUrls(); }
-    const kids = await (tab === 'videos' ? videosPage() : tab === 'video' ? videoPage(id, again) : returnsPage(route));
+    const kids = await (tab === 'videos' ? videosPage() : tab === 'video' ? videoPage(id, again) : tab === 'settings' ? settingsPage(h, route) : returnsPage(route));
     if (mine !== visit) return;
     $('new').hidden = true; $('page').hidden = false; $('page').replaceChildren(...kids.flat().filter(Boolean)); scrollTo(0, 0);
   } catch (e) { problem(e.message); }

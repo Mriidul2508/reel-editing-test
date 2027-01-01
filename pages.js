@@ -1,6 +1,7 @@
 // My videos (captions, cover, checklist) and Returns.
-import {changePost, changeReturn, deletePost, deleteReturn, getPost, getVideo, newId, posts, returns, saveReturn} from './store.js?v=e3ea23df';
-import {linkIn, writeCopy} from './words.js?v=e3ea23df';
+import {changePost, changeReturn, deletePost, deleteReturn, getPost, getVideo, newId, posts, returns, saveReturn} from './store.js?v=2172ceb2';
+import {postBox} from './posting.js?v=2172ceb2';
+import {linkIn, writeCopy} from './words.js?v=2172ceb2';
 
 export const STEPS = [['saved', 'Save the video'], ['instagram', 'Post the reel on Instagram'], ['wishlink', 'Create the Wishlink'], ['youtube', 'Upload the YouTube Short'], ['tagged', 'Tag the product on YouTube'], ['story', 'Share to story with the link (optional)']];
 const left = p => STEPS.filter(([k]) => k !== 'story' && !p.tasks[k]).length;
@@ -69,18 +70,19 @@ export async function videoPage(id, again) {
   // ---- checklist ----
   const count = h('p', {role: 'status'}), product = linkIn(p.product);
   const showCount = () => { const n = left(p); count.textContent = n ? `${n} step${n > 1 ? 's' : ''} left` : 'All done. Well done!'; };
-  const step = (key, ...kids) => h('li', {}, h('label', {className: 'pick'}, h('input', {type: 'checkbox', checked: !!p.tasks[key], onchange: safe(async e => { const on = e.target.checked; p = await changePost(id, x => ({...x, tasks: {...x.tasks, [key]: on}})); showCount(); })}), STEPS.find(([k]) => k === key)[1]), ...kids);
+  const step = (key, ...kids) => h('li', {}, h('label', {className: 'pick'}, h('input', {type: 'checkbox', 'data-step': key, checked: !!p.tasks[key], onchange: safe(async e => { const on = e.target.checked; p = await changePost(id, x => ({...x, tasks: {...x.tasks, [key]: on}})); showCount(); })}), STEPS.find(([k]) => k === key)[1]), ...kids);
   const wish = h('input', {id: 'wish', type: 'url', value: p.wishlink, placeholder: 'https://', autocomplete: 'off', onchange: safe(async () => { p = await changePost(id, x => ({...x, wishlink: wish.value.trim()})); })});
   showCount();
+  const posting = postBox({h, post: p, video, coverOf: x => coverOf(x), caption: () => `${fields.caption.value}\n\n${fields.hashtags.value}`.trim(), onPosted: x => { p = x; const t = document.querySelector('[data-step=instagram]'); if (t) t.checked = true; showCount(); }});
   return [h('a', {className: 'back', href: '#videos'}, '‹ My videos'), h('h1', {}, p.name), player, giveFile('Share or save the video', video, true),
     again && h('button', {type: 'button', id: 'another', onclick: again}, 'Make it again with a new look'),
     h('h2', {}, 'Cover'), h('p', {}, 'Tap the picture you like best.'), covers, coverSave,
     h('h2', {}, 'Captions'), h('p', {}, 'Written for you. Change anything; it saves by itself.'), box('caption', 'Instagram caption', 8, 1800), box('hashtags', 'Hashtags', 3, 400), box('ytTitle', 'YouTube title', 2, 100), box('ytDescription', 'YouTube description', 6, 4000), kept,
     h('label', {className: 'pick'}, label, 'Say that links are affiliate links'), rewrite,
-    h('h2', {}, 'Posting checklist'), count,
+    posting, h('h2', {}, 'Posting checklist'), count,
     h('ol', {className: 'steps'},
       step('saved', h('p', {}, 'Use the two Save buttons above to put the video and cover in Photos.')),
-      step('instagram', h('p', {}, 'Start a new reel, choose the video, add a trending song, paste the caption and choose your cover.'), copyButton('Copy caption and hashtags', () => `${fields.caption.value}\n\n${fields.hashtags.value}`), go('Open Instagram', 'https://www.instagram.com/')),
+      step('instagram', h('p', {}, 'Ticked for you when the app posts it. By hand: start a new reel, choose the video, add a trending song, paste the caption and choose your cover.'), copyButton('Copy caption and hashtags', () => `${fields.caption.value}\n\n${fields.hashtags.value}`), go('Open Instagram', 'https://www.instagram.com/')),
       step('wishlink', h('p', {}, product ? 'Paste the product link in Wishlink and choose this reel. Then keep your Wishlink here.' : 'No product link was added to this video, so copy it from the shop. Then keep your Wishlink here.'), product && copyButton('Copy product link', () => product), h('label', {htmlFor: 'wish'}, 'Your Wishlink'), wish),
       step('youtube', h('p', {}, 'Tap +, choose the video, then Add sound. Pick a song from Shopping sounds only, so the product tag keeps working.'), copyButton('Copy title', () => fields.ytTitle.value), copyButton('Copy description', () => fields.ytDescription.value), go('Open YouTube', 'https://www.youtube.com/')),
       step('tagged', h('p', {}, 'In Tag products, paste the product link and check that it is exactly the same item.'), product && copyButton('Copy product link', () => product)),
