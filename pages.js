@@ -1,7 +1,7 @@
 // My videos (captions, cover, checklist) and Returns.
-import {changePost, changeReturn, deletePost, deleteReturn, getPost, getVideo, newId, posts, returns, saveReturn} from './store.js?v=ec59b86e';
-import {postBox} from './posting.js?v=ec59b86e';
-import {linkIn, writeCopy} from './words.js?v=ec59b86e';
+import {changePost, changeReturn, deletePost, deleteReturn, getPost, getVideo, newId, posts, returns, saveReturn} from './store.js?v=57006de7';
+import {postBox} from './posting.js?v=57006de7';
+import {linkIn, writeCopy} from './words.js?v=57006de7';
 
 export const STEPS = [['saved', 'Save the video'], ['instagram', 'Post the reel on Instagram'], ['wishlink', 'Create the Wishlink'], ['youtube', 'Upload the YouTube Short'], ['tagged', 'Tag the product on YouTube'], ['story', 'Share to story with the link (optional)']];
 const left = p => STEPS.filter(([k]) => k !== 'story' && !p.tasks[k]).length;
@@ -73,7 +73,7 @@ export async function videoPage(id, again) {
   const step = (key, ...kids) => h('li', {}, h('label', {className: 'pick'}, h('input', {type: 'checkbox', 'data-step': key, checked: !!p.tasks[key], onchange: safe(async e => { const on = e.target.checked; p = await changePost(id, x => ({...x, tasks: {...x.tasks, [key]: on}})); showCount(); })}), STEPS.find(([k]) => k === key)[1]), ...kids);
   const wish = h('input', {id: 'wish', type: 'url', value: p.wishlink, placeholder: 'https://', autocomplete: 'off', onchange: safe(async () => { p = await changePost(id, x => ({...x, wishlink: wish.value.trim()})); })});
   showCount();
-  const posting = postBox({h, post: p, video, coverOf: x => coverOf(x), caption: () => `${fields.caption.value}\n\n${fields.hashtags.value}`.trim(), onPosted: x => { p = x; const t = document.querySelector('[data-step=instagram]'); if (t) t.checked = true; showCount(); }});
+  const posting = postBox({h, copyButton, share: () => giveFile('2. Share the video, choose Instagram, then Reel', video, true), post: p, video, coverOf: x => coverOf(x), caption: () => `${fields.caption.value}\n\n${fields.hashtags.value}`.trim(), onPosted: x => { p = x; const t = document.querySelector('[data-step=instagram]'); if (t) t.checked = true; showCount(); }});
   return [h('a', {className: 'back', href: '#videos'}, '‹ My videos'), h('h1', {}, p.name), player, giveFile('Share or save the video', video, true),
     again && h('button', {type: 'button', id: 'another', onclick: again}, 'Make it again with a new look'),
     h('h2', {}, 'Cover'), h('p', {}, 'Tap the picture you like best.'), covers, coverSave,
