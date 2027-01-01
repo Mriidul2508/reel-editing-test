@@ -1,7 +1,7 @@
 // Settings (private code, Instagram, songs) and the Approve and post box.
-import {call, lock, startPost, unlock, unlocked} from './cloud.js?v=b03f7f91';
-import {MOST_TAGS, countTags} from './words.js?v=b03f7f91';
-import {changePost} from './store.js?v=b03f7f91';
+import {call, lock, startPost, unlock, unlocked} from './cloud.js?v=34e15b3f';
+import {MOST_TAGS, countTags} from './words.js?v=34e15b3f';
+import {changePost} from './store.js?v=34e15b3f';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let playing = null;

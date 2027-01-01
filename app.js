@@ -1,10 +1,10 @@
-import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js?v=b03f7f91';
-import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js?v=b03f7f91';
-import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js?v=b03f7f91';
-import {copyButton, freeUrls, h, returnsPage, videoPage, videosPage} from './pages.js?v=b03f7f91';
-import {leaveSettings, settingsPage} from './posting.js?v=b03f7f91';
-import {getPost, newId, savePost} from './store.js?v=b03f7f91';
-import {pickOne, readProduct, writeCopy, writeWords} from './words.js?v=b03f7f91';
+import {H, W, artFor, firstPicture, makeVideo, supported} from './engine.js?v=34e15b3f';
+import {cutOut, removeCutout, saveCutout, savedCutouts} from './cutout.js?v=34e15b3f';
+import {COLOURS, LOOKS, PALETTES, drawLettering} from './looks.js?v=34e15b3f';
+import {copyButton, freeUrls, h, returnsPage, videoPage, videosPage} from './pages.js?v=34e15b3f';
+import {leaveSettings, settingsPage} from './posting.js?v=34e15b3f';
+import {getPost, newId, savePost} from './store.js?v=34e15b3f';
+import {pickOne, readProduct, writeCopy, writeWords} from './words.js?v=34e15b3f';
 
 const $ = id => document.getElementById(id);
 let latest = '', remake = '', stop = null, lock = null, hidden = 0;
